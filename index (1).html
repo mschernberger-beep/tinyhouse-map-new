@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smi´s Tiny House – Interaktive Karte Ebensee</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    h2 { margin: 10px; color: #1a365d; }
+    #map { height: 80vh; width: 100%; }
+    #filters { padding: 10px; background: #eef3f8; border-bottom: 1px solid #c9d6e3;
+               display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn { background: #dce4ec; padding: 6px 12px; border-radius: 6px;
+                  border: 1px solid #b9c6d3; cursor: pointer; font-size: 14px; }
+    .filter-btn.active { background: #1e40af; color: white; }
+    #tiny-reset-btn {
+      position: absolute; top: 15px; right: 15px; z-index: 1000;
+      background: white; border-radius: 50%; width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #1e40af; box-shadow: 0 0 6px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Karte – Erkunden rund um Smi´s Tiny House (Ebensee)</h2>
+
+<div id="filters"></div>
+<div id="map">
+  <div id="tiny-reset-btn" title="Zurück zum Tiny House">
+    <img src="https://cdn-icons-png.flaticon.com/512/3917/3917215.png" width="26">
+  </div>
+</div>
+
+<script>
+const Icons = {
+  tiny: new L.Icon({ iconUrl: "https://cdn-icons-png.flaticon.com/512/3917/3917215.png",
+                     iconSize: [38, 38], iconAnchor: [19, 38] }),
+  wandern: new L.Icon({ iconUrl: "https://cdn-icons-png.flaticon.com/512/684/684908.png",
+                        iconSize:[32,32],iconAnchor:[16,32]}),
+  see: new L.Icon({ iconUrl:"https://cdn-icons-png.flaticon.com/512/427/427735.png",
+                    iconSize:[32,32],iconAnchor:[16,32]}),
+  essen: new L.Icon({ iconUrl:"https://cdn-icons-png.flaticon.com/512/3075/3075977.png",
+                      iconSize:[32,32],iconAnchor:[16,32]}),
+  sport: new L.Icon({ iconUrl:"https://cdn-icons-png.flaticon.com/512/854/854878.png",
+                      iconSize:[32,32],iconAnchor:[16,32]})
+};
+
+const tinyHouse = {
+  lat:47.792130, lng:13.760837, name:"Smi´s Tiny House",
+  cats:["Tiny House"],
+  desc:"Dein gemütliches Tiny House in Ebensee.",
+  img:"https://raw.githubusercontent.com/mschernberger-beep/tinyhouse-map/main/1-Aussenansicht.png",
+  link:"https://www.smis-tiny-house.com", icon:Icons.tiny, isTiny:true
+};
+
+const pois = [
+  tinyHouse,
+  { lat:47.814208, lng:13.762970, name:"Gasthaus Roitner", cats:["Essen"],
+    desc:"Österreichische Küche.", img:"https://upload.wikimedia.org/wikipedia/commons/6/60/Gasthof.jpg",
+    link:"https://traunsee-almtal.salzkammergut.at", icon:Icons.essen },
+  { lat:47.8069, lng:13.7709, name:"THE RIVERWAVE", cats:["Sport"],
+    desc:"Künstliche Surfwelle.", img:"https://upload.wikimedia.org/wikipedia/commons/6/6b/Eisbach_surfer.jpg",
+    link:"https://www.theriverwave.com", icon:Icons.sport },
+  { lat:47.80936, lng:13.78999, name:"Strandbad Rindbach", cats:["See"],
+    desc:"Baden am Traunsee.", img:"https://upload.wikimedia.org/wikipedia/commons/3/3c/Traunsee.jpg",
+    link:"https://ebensee.at", icon:Icons.see },
+  { lat:47.8031, lng:13.7979, name:"Rindbach Wasserfall", cats:["Wandern"],
+    desc:"Schöne Wanderung.", img:"https://upload.wikimedia.org/wikipedia/commons/4/49/Waterfall.jpg",
+    link:"https://de.wikipedia.org/wiki/Rindbachfälle", icon:Icons.wandern },
+  { lat:47.8289, lng:13.7853, name:"Kleiner Sonnstein", cats:["Wandern"],
+    desc:"Beliebter Gipfel.", img:"https://upload.wikimedia.org/wikipedia/commons/0/08/Kleiner_Sonnstein.jpg",
+    link:"https://de.wikipedia.org/wiki/Kleiner_Sonnstein", icon:Icons.wandern },
+  { lat:47.8239, lng:13.7742, name:"Großer Sonnstein", cats:["Wandern"],
+    desc:"Panoramablick.", img:"https://upload.wikimedia.org/wikipedia/commons/1/1b/Grosser_Sonnstein.jpg",
+    link:"https://de.wikipedia.org/wiki/Großer_Sonnstein", icon:Icons.wandern },
+  { lat:47.8345, lng:13.6889, name:"Langbathseen", cats:["See","Wandern"],
+    desc:"Glasklare Bergseen.", img:"https://upload.wikimedia.org/wikipedia/commons/9/9a/Langbathseen.jpg",
+    link:"https://de.wikipedia.org/wiki/Langbathseen", icon:Icons.see },
+  { lat:47.813056, lng:13.758333, name:"Feuerkogel Talstation", cats:["Wandern","Mountainbike"],
+    desc:"Seilbahn zum Feuerkogel.", img:"https://upload.wikimedia.org/wikipedia/commons/1/14/Cablecar.jpg",
+    link:"https://feuerkogel.info", icon:Icons.wandern },
+  { lat:47.815, lng:13.7764, name:"Traunsee Radweg Einstieg", cats:["Radfahren"],
+    desc:"Beliebte Radtour.", img:"https://upload.wikimedia.org/wikipedia/commons/3/3c/Cycling_path.jpg",
+    link:"https://dastraunsee.at", icon:Icons.sport }
+];
+
+const wanderwege=[
+  L.polyline([[47.813056,13.758333],[47.8239,13.7742],[47.8289,13.7853]], {color:"#1e90ff",weight:4})
+];
+
+const radwege=[
+  L.polyline([[47.79213,13.760837],[47.805,13.769],[47.80936,13.78999]],
+             {color:"#ff8c00",dashArray:"6,6",weight:4})
+];
+
+const map=L.map("map").setView([47.806,13.775],13);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(map);
+
+let markerLayer=L.layerGroup().addTo(map);
+let lineLayer=L.layerGroup().addTo(map);
+
+const categories=[...new Set(pois.flatMap(p=>p.cats).filter(c=>c!=="Tiny House"))];
+
+const filterDiv=document.getElementById("filters");
+let activeCats=[];
+
+const allBtn=document.createElement("div");
+allBtn.className="filter-btn active";
+allBtn.textContent="Alle";
+allBtn.onclick=()=>{document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+                    allBtn.classList.add("active"); activeCats=[]; renderAll();};
+filterDiv.appendChild(allBtn);
+
+categories.forEach(cat=>{
+  const btn=document.createElement("div");
+  btn.className="filter-btn"; btn.textContent=cat;
+  btn.onclick=()=>{
+    allBtn.classList.remove("active"); btn.classList.toggle("active");
+    activeCats=[...document.querySelectorAll(".filter-btn.active")].map(b=>b.textContent).filter(c=>c!=="Alle");
+    renderAll();
+  };
+  filterDiv.appendChild(btn);
+});
+
+function renderAll(){
+  markerLayer.clearLayers();
+  lineLayer.clearLayers();
+
+  if(activeCats.length===0||activeCats.includes("Wandern")) wanderwege.forEach(w=>w.addTo(lineLayer));
+  if(activeCats.length===0||activeCats.includes("Radfahren")) radwege.forEach(r=>r.addTo(lineLayer));
+
+  pois.forEach(p=>{
+    const show=activeCats.length===0||p.cats.some(c=>activeCats.includes(c))||p.isTiny;
+    if(!show)return;
+
+    const popup=`
+      <strong>${p.name}</strong><br>
+      <img src="${p.img}" style="width:180px;border-radius:6px;margin-top:4px"><br>
+      <span style="font-size:13px">${p.desc}</span><br>
+      <a href="${p.link}" target="_blank" style="font-size:13px;color:#1e40af">Mehr Infos</a>
+    `;
+    const m=L.marker([p.lat,p.lng],{icon:p.icon}).addTo(markerLayer);
+    m.bindPopup(popup);
+    if(p.isTiny) tinyHouse._marker=m;
+  });
+}
+renderAll();
+
+document.getElementById("tiny-reset-btn").onclick=()=>{
+  map.setView([tinyHouse.lat,tinyHouse.lng],14);
+  tinyHouse._marker.openPopup();
+};
+</script>
+
+</body>
+</html>
